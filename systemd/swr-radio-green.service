@@ -1,0 +1,28 @@
+[Unit]
+Description=Strange Waves Radio GREEN staging producer
+After=network-online.target icecast2.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=diego
+Group=diego
+WorkingDirectory=/opt/swr-radio
+RuntimeDirectory=swr-radio-green
+RuntimeDirectoryMode=0750
+EnvironmentFile=/etc/swr-radio/green.env
+ExecStartPre=/bin/sh -ec 'test -n "$$ICECAST_SOURCE_PASSWORD"'
+ExecStart=/usr/bin/liquidsoap /opt/swr-radio/liquidsoap/swr-radio-green.liq
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=30
+KillMode=mixed
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

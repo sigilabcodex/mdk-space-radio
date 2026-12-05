@@ -107,7 +107,7 @@ def freshness(latest, now, stale_after_seconds):
             "stale_after_seconds": stale_after_seconds}
 
 
-def collect_aggregates(connection, mount="/strange-waves.mp3", generated_at=None,
+def collect_aggregates(connection, mount="/green-test.mp3", generated_at=None,
                        sample_seconds=EXPECTED_SAMPLE_SECONDS, stale_after_seconds=150,
                        max_gap_seconds=MAX_INTEGRATION_GAP_SECONDS):
     now = parse_time(generated_at) if generated_at else utc_now()
@@ -188,7 +188,7 @@ def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DEFAULT_DATABASE)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--mount", default="/strange-waves.mp3")
+    parser.add_argument("--mount", default="/green-test.mp3")
     parser.add_argument("--generated-at", help="UTC override for deterministic generation")
     parser.add_argument("--sample-interval", type=int, default=EXPECTED_SAMPLE_SECONDS)
     parser.add_argument("--stale-after", type=int, default=150)

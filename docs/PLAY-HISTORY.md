@@ -1,10 +1,13 @@
 # MDK Space Radio play history
 
-This subsystem records source-track starts in SQLite and generates a static statistics report. It is deliberately separate from the active Liquidsoap and now-playing services. The files under `systemd/` are versioned source files; this phase does not install or enable them.
+This subsystem records source-track starts from the selected GREEN music source
+in SQLite and generates a static statistics report. GREEN's Liquidsoap
+callback writes events to the spool; the consumer and report services process
+them separately. BLUE has no history callback while retained for rollback.
 
 ## Runtime and generated paths
 
-The proposed runtime paths are:
+The runtime paths are:
 
 ```text
 /opt/swr-radio/data/play-history.sqlite3
@@ -13,7 +16,7 @@ The proposed runtime paths are:
 /opt/swr-radio/cache/play-history-spool/
 ```
 
-The proposed public outputs are:
+The public outputs are:
 
 ```text
 /home/mdk/web/radio.mdkband.com/public_html/stats/index.html
@@ -95,7 +98,12 @@ bin/record-play-history.py --database /tmp/play-history.sqlite3 \
   --spool-dir /tmp/play-history-spool --retry-failed
 ```
 
-The future Liquidsoap integration should spool from the music source's track-start callback before crossfade and before sonic watermarks are mixed. It must not be connected during this phase.
+GREEN spools from the selected music source's track-start callback before
+crossfade and before sonic watermarks are mixed. BLUE has no history callback
+while retained as a rollback process, so it cannot add events for tracks that
+are not being served publicly. If public traffic is deliberately rolled back
+to BLUE, history will have a gap until GREEN resumes; enabling BLUE capture
+would require an explicit change to this single-source policy.
 
 ## Report CLI
 
@@ -114,8 +122,28 @@ Album expected plays are proportional to the number of radio-ready catalog track
 
 Statistics begin with the first committed event. They are not retrospective, and missing callbacks can create gaps.
 
-## Future activation and rollback
+## Operational diagnostic use
 
-Activation requires a separately authorized change to Liquidsoap plus installation of the source units. Before activation, test with a staging database and spool, validate the Liquidsoap configuration, back up the database, and confirm permissions for both runtime and public output directories.
+Play history can distinguish a complete on-disk playlist from stale runtime
+selection. During the 2026-09-02 v3.6 incident, comparison of the recent
+event population with the catalog showed exactly 50 repeatedly played tracks;
+that set exactly matched the 50-entry local emergency playlist. This was
+evidence that Liquidsoap remained on the emergency source set even though the
+on-disk active playlist contained the complete remote catalog. Use this as a
+runtime diagnostic alongside playlist-file and Liquidsoap-log checks, not as a
+replacement for them.
 
-Rollback disables only the report timer and future recorder callback. Preserve the SQLite database and spool for diagnosis; do not delete or overwrite them. Removing the generated `/stats/` directory has no effect on the live stream or existing now-playing frontend.
+## Deployment and rollback
+
+The versioned GREEN configuration integrates this callback with the existing
+spool and consumer. Deploying a changed Liquidsoap configuration remains a
+separate operational action. Validate with a temporary database and spool,
+check the Liquidsoap configuration, and confirm permissions for runtime and
+public output directories before deployment.
+
+If report generation is rolled back, disable its report timer and preserve the
+SQLite database and spool for diagnosis; do not delete or overwrite them. If
+GREEN's history callback is rolled back, new history events stop until it is
+restored. Do not restore the BLUE callback while BLUE is only a rollback
+process. Removing the generated `/stats/` directory has no effect on the live
+stream or existing now-playing frontend.

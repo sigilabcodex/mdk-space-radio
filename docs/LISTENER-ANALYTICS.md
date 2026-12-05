@@ -20,7 +20,12 @@ generate-listener-analytics.py
 /stats/listener-analytics.json
 ```
 
-The configured Liquidsoap output identifies the real mount as `/strange-waves.mp3`. Mount selection compares the URL path in each Icecast `listenurl`, including when `icestats.source` is an array.
+The configured public Liquidsoap output identifies the mount as
+`/green-test.mp3`. Both sampler and generator default to this mount, and the
+versioned systemd unit passes it explicitly. Mount selection compares each
+Icecast `listenurl` path, including when `icestats.source` is an array, so BLUE
+cannot win based on source ordering. Existing analytics rows retain their
+stored mount and are not relabeled when defaults change.
 
 ## SQLite schema
 
@@ -66,7 +71,11 @@ These metrics describe concurrent stream connections, not unique people.
 
 ## Proposed schedule
 
-The versioned `mdk-listener-analytics.service` and `.timer` run a oneshot pipeline at second zero of every minute. systemd does not overlap an already active oneshot unit, and `flock --nonblock` provides an additional process lock. The service and timer are proposals only; they are not installed or enabled by this work.
+The versioned `mdk-listener-analytics.service` and `.timer` define a oneshot
+pipeline at second zero of every minute. systemd does not overlap an already
+active oneshot unit, and `flock --nonblock` provides an additional process
+lock. Runtime installation and timer state are managed separately from these
+versioned source files.
 
 ## Manual operation
 

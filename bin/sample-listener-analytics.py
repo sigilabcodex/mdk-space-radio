@@ -15,7 +15,7 @@ from pathlib import Path
 
 DEFAULT_DATABASE = Path("/opt/swr-radio/data/analytics.sqlite3")
 DEFAULT_STATUS_URL = "http://127.0.0.1:8000/status-json.xsl"
-DEFAULT_MOUNT = "/strange-waves.mp3"
+DEFAULT_MOUNT = "/green-test.mp3"
 LOGGER = logging.getLogger("mdk.listener-analytics")
 
 SCHEMA = """

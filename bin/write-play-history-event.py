@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 
 DEFAULT_SPOOL = Path("/opt/swr-radio/cache/play-history-spool")
+CURRENT_STATE_NAME = ".current-state"
 
 
 class EventError(ValueError):
@@ -108,9 +109,39 @@ def write_event(spool_dir, event):
     return destination
 
 
+def write_current_state(path, event):
+    """Atomically publish the newest validated callback event for read-only consumers."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    directory_fd = None
+    try:
+        handle = tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, prefix=".current-state-", delete=False
+        )
+        temporary = Path(handle.name)
+        with handle:
+            os.fchmod(handle.fileno(), 0o600)
+            json.dump(event, handle, ensure_ascii=False, separators=(",", ":"))
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(handle.name, path)
+        temporary = None
+        directory_fd = os.open(path.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        os.fsync(directory_fd)
+    finally:
+        if directory_fd is not None:
+            os.close(directory_fd)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return path
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--spool-dir", type=Path, default=DEFAULT_SPOOL)
+    parser.add_argument("--current-state", type=Path)
     parser.add_argument("--event-uid")
     parser.add_argument("--track-id")
     parser.add_argument("--started-at")
@@ -127,6 +158,8 @@ def main(argv=None, environment=None):
         args = parse_args(argv)
         event = build_event(args, environment)
         destination = write_event(args.spool_dir, event)
+        current_state = args.current_state or args.spool_dir / CURRENT_STATE_NAME
+        write_current_state(current_state, event)
     except (EventError, OSError, TypeError) as exc:
         print(f"Cannot spool play-history event: {exc}", file=sys.stderr)
         return 2

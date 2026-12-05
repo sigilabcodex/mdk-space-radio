@@ -21,6 +21,7 @@ PRODUCER_ALIASES = {
     "d": "D", "diego": "D", "diego madero": "D",
     "k": "K", "kai": "K", "kai kraatz": "K",
 }
+WAVEFORM_SIDECAR_PATH_RE = re.compile(r"^/waveforms/(MDK\d{3}-D\d{2}-T\d{2})\.json$")
 
 
 class SafeTextExtractor(HTMLParser):
@@ -224,6 +225,14 @@ def valid_http_url(value):
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
+def waveform_sidecar_url(value, track_id):
+    """Return only a canonical same-origin waveform sidecar path for this track."""
+    if not isinstance(value, str) or not isinstance(track_id, str):
+        return None
+    match = WAVEFORM_SIDECAR_PATH_RE.fullmatch(value)
+    return value if match and match.group(1) == track_id else None
+
+
 def require_url(value, description):
     if not valid_http_url(value):
         raise ValueError(f"Invalid HTTP(S) URL for {description}: {value!r}")
@@ -257,10 +266,14 @@ def metadata_entry(release, track, url, source_format, archive_url, track_id=Non
         "release_title": line_escape(release_title),
         "release_date": release.get("release_date"),
         "cover_url": release.get("cover_url"),
+        "cover_thumb_url": release.get("cover_thumb_url"),
         "archive_details_url": archive_url,
         "bandcamp_url": release.get("bandcamp_url"),
         "source_url": url,
         "source_format": source_format,
+        "waveform_sidecar_url": waveform_sidecar_url(
+            track.get("waveform_sidecar_url"), track_id
+        ),
     }
     if track_id is not None:
         entry["track_id"] = track_id
