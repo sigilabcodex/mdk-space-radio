@@ -27,22 +27,19 @@
 
 The current branch includes desktop Atlas work and diverges from `origin/main`; publishing it as the production baseline would mix independent work. Do not push this branch, merge either history automatically, force-push, or reset it.
 
-Create an isolated snapshot branch based on `origin/main` after reviewing the precise file list below, then copy only the authoritative working production files into that worktree and commit there. Candidate production scope: the Radio manifest; catalog, M3U, now-playing, play-history and analytics code; GREEN Liquidsoap/control and its systemd unit; catalog/Green/infra/play-history/analytics operating docs; matching service files and source-level fixtures. Exclude `.env` files, private data, `cache/`, `data/`, `logs/`, `snapshots/`, backups, artifacts, staging/preview/experimental trees, audio, generated website packages, session transcripts, and all other unrelated dirty paths. Review every path and `git diff --cached --check` before commit.
+An isolated snapshot was prepared from the locally recorded `origin/main` base, without switching or cleaning the original worktree. Branch `production/reconciliation-20261205` contains reviewed commit `6eef372` (`Snapshot reconciled production radio implementation`), parented on `9486f0d`. Its 27-file scope is the Radio manifest; catalog, M3U, now-playing, play-history, analytics and asset utilities; GREEN Liquidsoap/control and service; and catalog/Green/infra/play-history/analytics operating docs. `.env` files, private data, `cache/`, `data/`, `logs/`, `snapshots/`, backups, artifacts, staging/preview/experimental trees, audio, generated website packages, session transcripts, and unrelated dirty paths were excluded. The staged path list passed `git diff --cached --check`; a credential-pattern scan found no matching values. No tests were run.
 
 Publication procedure, after creating and reviewing that isolated commit:
 
 ```sh
 git fetch origin
-git worktree add -b production/reconciliation-20261205 /tmp/swr-radio-production origin/main
-# Copy only the reviewed production paths from the reconciliation snapshot into that worktree.
-git -C /tmp/swr-radio-production add <reviewed-paths>
-git -C /tmp/swr-radio-production diff --cached --check
-git -C /tmp/swr-radio-production diff --cached --stat
-git -C /tmp/swr-radio-production commit -m "Snapshot reconciled production radio implementation"
+# Confirm the new remote branch name is available and review the one-commit snapshot.
+git -C /tmp/swr-radio-production log --oneline --decorate -2
+git -C /tmp/swr-radio-production show --stat --oneline 6eef372
 git -C /tmp/swr-radio-production push -u origin production/reconciliation-20261205
 ```
 
-Push the new branch only. Do not push to `main`. The desktop reconciliation should fetch this branch, compare the branch's source files against each side independently, and resolve file-level conflicts explicitly; preserve both histories and do not replace either working tree wholesale.
+This procedure was not run. Push the new branch only, without force. Do not push to `main`. If the remote branch name already exists or the reviewed commit identity changes, stop and reconcile first. The desktop reconciliation should fetch this branch, compare the branch's source files against each side independently, and resolve file-level conflicts explicitly; preserve both histories and do not replace either working tree wholesale.
 
 ## Activation procedure (not executed)
 
